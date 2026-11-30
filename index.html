@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RAINBOW ISLAND: STATIC VOID</title>
+  <!-- Google Font: Press Start 2P for authentic 8-bit arcade typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-void: #050406;
+      --blood-red: #b81424;
+      --blood-bright: #ff2a3c;
+      --static-gray: #9a98a0;
+      --pale-moon: #d8d6de;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--pale-moon);
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      overflow: hidden;
+    }
+
+    /* Main Low-Res 3D Canvas Container */
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #020203;
+      overflow: hidden;
+    }
+
+    /* Three.js Canvas rendered at crisp low-res and upscaled pixelated */
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      filter: contrast(1.15) brightness(0.95);
+    }
+
+    /* Analog Radio Static Overlay Canvas */
+    #static-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.14;
+      mix-blend-mode: screen;
+      image-rendering: pixelated;
+      z-index: 4;
+    }
+
+    /* CRT Scanlines & Vignette */
+    #crt-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background:
+        radial-gradient(circle at center, transparent 52%, rgba(0, 0, 0, 0.88) 100%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.36) 0px,
+          rgba(0, 0, 0, 0.36) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      animation: crtFlicker 0.14s infinite;
+    }
+
+    @keyframes crtFlicker {
+      0% { opacity: 0.96; }
+      50% { opacity: 1.0; }
+      100% { opacity: 0.94; }
+    }
+
+    /* Chromatic Glitch Text Effect */
+    .glitch-title {
+      position: relative;
+      color: var(--pale-moon);
+      text-shadow:
+        -3px 0 var(--blood-red),
+        3px 0 #3a4a5e,
+        0 0 14px rgba(184, 20, 36, 0.65);
+      animation: titleGlitch 3.5s infinite;
+    }
+
+    @keyframes titleGlitch {
+      0%, 92%, 100% {
+        transform: translate(0, 0);
+        text-shadow: -3px 0 var(--blood-red), 3px 0 #3a4a5e, 0 0 14px rgba(184, 20, 36, 0.65);
+      }
+      93% {
+        transform: translate(-3px, 1px);
+        text-shadow: 4px 0 var(--blood-bright), -4px 0 #1f3a4d;
+      }
+      94% {
+        transform: translate(3px, -1px);
+        text-shadow: -4px 0 var(--blood-bright), 3px 0 #555;
+      }
+      95% {
+        transform: translate(0, 0);
+      }
+    }
+
+    /* Arcade Blink Animation */
+    .blink {
+      animation: arcadeBlink 1.1s steps(2, start) infinite;
+    }
+    @keyframes arcadeBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.15; }
+    }
+
+    /* Top Retro Arcade HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+      font-size: clamp(9px, 1.5vw, 13px);
+    }
+
+    .hud-box {
+      background: rgba(8, 6, 10, 0.72);
+      border: 2px solid #35303d;
+      padding: 6px 10px;
+      border-radius: 4px;
+    }
+
+    .hud-label {
+      color: var(--blood-bright);
+      margin-bottom: 4px;
+      font-size: 0.85em;
+    }
+
+    .hud-val {
+      color: var(--pale-moon);
+    }
+
+    /* Radio Frequency Bar in HUD */
+    #radio-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    #radio-meter-bar {
+      width: 90px;
+      height: 8px;
+      background: #1a161f;
+      border: 1px solid #554c61;
+      position: relative;
+      overflow: hidden;
+    }
+    #radio-meter-fill {
+      height: 100%;
+      width: 20%;
+      background: var(--blood-bright);
+      transition: width 0.12s linear;
+    }
+
+    /* Retro Start Screen & Overlays */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      background: radial-gradient(circle at center, rgba(10, 6, 12, 0.58) 0%, rgba(3, 2, 4, 0.92) 100%);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .arcade-panel {
+      max-width: 680px;
+      width: 100%;
+      background: rgba(9, 7, 12, 0.88);
+      border: 3px solid #443b4f;
+      box-shadow: 0 0 0 3px #050406, 0 0 35px rgba(184, 20, 36, 0.35);
+      padding: clamp(16px, 3vw, 28px);
+      border-radius: 6px;
+    }
+
+    .game-subtitle {
+      color: var(--blood-bright);
+      font-size: clamp(9px, 1.5vw, 12px);
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    .game-main-title {
+      font-size: clamp(20px, 4.2vw, 38px);
+      line-height: 1.3;
+      margin: 8px 0 14px;
+    }
+
+    .tagline {
+      font-size: clamp(9px, 1.3vw, 11px);
+      color: #8f8b99;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    /* Retro 8-Bit Menu Buttons */
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      margin: 14px 0;
+    }
+
+    .retro-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.6vw, 14px);
+      color: var(--pale-moon);
+      background: #14101a;
+      border: 2px solid #594e66;
+      padding: 12px 18px;
+      min-width: 270px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-align: center;
+      transition: transform 0.08s, background 0.1s, border-color 0.1s;
+      box-shadow: 0 4px 0 #060408;
+      pointer-events: auto;
+    }
+
+    .retro-btn:hover, .retro-btn:focus {
+      background: #291119;
+      border-color: var(--blood-bright);
+      color: #ffffff;
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .retro-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #060408;
+    }
+
+    .retro-btn.primary {
+      border-color: var(--blood-red);
+      background: #1f0c12;
+    }
+
+    /* Controls / Radio Manual Box */
+    .controls-grid {
+      text-align: left;
+      font-size: clamp(9px, 1.3vw, 11px);
+      line-height: 1.8;
+      color: #bbb6c7;
+      background: #09070c;
+      border: 2px solid #2e2836;
+      padding: 14px;
+      margin: 14px 0;
+      border-radius: 4px;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: #231d2b;
+      border: 1px solid #6b5f7a;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.9em;
+    }
+
+    /* Stage Intro Banner */
+    #stage-banner {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 3, 6, 0.82);
+      pointer-events: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* Mobile / On-Screen Retro Arcade Touch Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .arcade-pad-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 13px;
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      background: rgba(18, 14, 24, 0.72);
+      border: 2px solid rgba(130, 115, 145, 0.55);
+      color: #e5e2ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+    }
+
+    .arcade-pad-btn:active, .arcade-pad-btn.pressed {
+      background: rgba(184, 20, 36, 0.65);
+      border-color: var(--blood-bright);
+      transform: translateY(2px);
+    }
+
+    .arcade-pad-btn.action-btn {
+      width: 68px;
+      border-color: rgba(210, 45, 60, 0.7);
+      font-size: 10px;
+    }
+
+    /* Small Top-Right Quick Audio Button */
+    #quick-audio-btn {
+      pointer-events: auto;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      background: rgba(14, 11, 18, 0.85);
+      color: var(--pale-moon);
+      border: 2px solid #494054;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #quick-audio-btn:hover {
+      border-color: var(--blood-bright);
+    }
+
+    @media (min-width: 900px) {
+      /* Subtle opacity for touch controls on desktop so keyboard players have clear view */
+      #touch-controls {
+        opacity: 0.45;
+        transition: opacity 0.2s;
+      }
+      #touch-controls:hover {
+        opacity: 0.95;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Low-res 3D WebGL Canvas -->
+    <canvas id="three-canvas"></canvas>
+
+    <!-- Analog Radio Static Noise Canvas -->
+    <canvas id="static-overlay"></canvas>
+
+    <!-- CRT Scanlines & Vignette -->
+    <div id="crt-overlay"></div>
+
+    <!-- Top Retro Arcade HUD -->
+    <div id="hud">
+      <div class="hud-box">
+        <div class="hud-label">1UP / SCORE</div>
+        <div class="hud-val" id="hud-score">000000</div>
+      </div>
+
+      <div class="hud-box">
+        <div class="hud-label">HIGH SCORE</div>
+        <div class="hud-val" id="hud-highscore">015000</div>
+      </div>
+
+      <div class="hud-box">
+        <div class="hud-label">ISLAND 01 - BLEEDING ATOLL</div>
+        <div class="hud-val">ALT: <span id="hud-alt">000</span>M / 120M</div>
+      </div>
+
+      <div class="hud-box">
+        <div class="hud-label">SANITY &amp; STATIC</div>
+        <div class="hud-val" id="hud-lives">♥ ♥ ♥</div>
+        <div id="radio-meter-wrap">
+          <span style="font-size:8px;color:#999;">Hz</span>
+          <div id="radio-meter-bar"><div id="radio-meter-fill"></div></div>
+        </div>
+      </div>
+
+      <button id="quick-audio-btn" title="Toggle 8-Bit Chiptune & Radio Static">8-BIT RADIO: OFF</button>
+    </div>
+
+    <!-- Retro 8-Bit Start Menu Overlay -->
+    <div id="start-screen" class="screen-overlay">
+      <div class="arcade-panel">
+        <div class="game-subtitle">TAITO 1987 // CORRUPTED TRANSMISSION</div>
+        <h1 class="game-main-title glitch-title">RAINBOW ISLAND:<br>STATIC VOID</h1>
+        <p class="tagline">
+          THE ISLANDS HAVE SUNK INTO DEAD AIR.<br>
+          CAST BLOOD-RAINBOW BRIDGES. CLIMB ABOVE THE STATIC FLOOD.
+        </p>
+
+        <div id="main-menu-view" class="menu-list">
+          <button id="btn-start-game" class="retro-btn primary blink">INSERT COIN / START</button>
+          <button id="btn-toggle-audio" class="retro-btn">8-BIT RADIO OST: OFF</button>
+          <button id="btn-show-controls" class="retro-btn">CONTROLS &amp; FREQUENCY</button>
+        </div>
+
+        <div id="controls-view" class="hidden">
+          <div class="controls-grid">
+            <div style="color:var(--blood-bright);margin-bottom:8px;">[SURVIVAL TRANSMISSION MANUAL]</div>
+            <div><span class="key-badge">A / D</span> or <span class="key-badge">◀ / ▶</span> : MOVE SURVIVOR</div>
+            <div><span class="key-badge">W / UP / SPACE</span> : JUMP</div>
+            <div><span class="key-badge">Z / J / ENTER</span> : CAST SPECTRAL RAINBOW</div>
+            <div style="margin-top:10px;color:#9e99ab;">
+              • JUMP ON RAINBOW ARCS TO CLIMB HIGHER.<br>
+              • RAINBOWS COLLAPSE UNDER WEIGHT OR EXTRA SHOTS, CRUSHING MONSTERS BELOW FOR CURSED GEMS.<br>
+              • DO NOT LET THE RISING STATIC FLOOD SWALLOW YOU.
+            </div>
+          </div>
+          <button id="btn-back-menu" class="retro-btn">RETURN TO TITLE</button>
+        </div>
+
+        <div style="margin-top:18px;font-size:9px;color:#6c6678;">
+          © 1987-2026 VOID ARCHIVE // WEB AUDIO 8-BIT SYNTHESIZER
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Intro Banner -->
+    <div id="stage-banner" class="hidden">
+      <div style="color:var(--blood-bright);font-size:12px;margin-bottom:12px;">FREQUENCY LOCKED: 87.9 MHz</div>
+      <div class="glitch-title" style="font-size:clamp(18px,3.5vw,28px);margin-bottom:14px;">ISLAND 01<br>THE BLEEDING ATOLL</div>
+      <div class="blink" style="font-size:12px;color:#d8d6de;">CLIMB TO 120M - PLAYER 1 READY</div>
+    </div>
+
+    <!-- Game Over / Stage Clear Overlay -->
+    <div id="end-screen" class="screen-overlay hidden">
+      <div class="arcade-panel">
+        <div id="end-subtitle" class="game-subtitle">SIGNAL LOST // DEAD AIR</div>
+        <h2 id="end-title" class="game-main-title glitch-title">GAME OVER</h2>
+        <p id="end-desc" class="tagline">THE STATIC FLOOD CONSUMED YOUR FREQUENCY.</p>
+
+        <div class="controls-grid" style="text-align:center;">
+          <div>FINAL SCORE: <span id="end-score" style="color:#fff;">000000</span></div>
+          <div style="margin-top:8px;">MAX ALTITUDE: <span id="end-alt" style="color:var(--blood-bright);">000M</span></div>
+        </div>
+
+        <div class="menu-list">
+          <button id="btn-restart" class="retro-btn primary blink">RE-TUNE &amp; RETRY</button>
+          <button id="btn-to-title" class="retro-btn">TITLE SCREEN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-Screen Retro Arcade Controls (Touch / Mouse Friendly) -->
+    <div id="touch-controls">
+      <div class="touch-group">
+        <button class="arcade-pad-btn" id="pad-left" aria-label="Move Left">◀</button>
+        <button class="arcade-pad-btn" id="pad-right" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="arcade-pad-btn action-btn" id="pad-shoot" aria-label="Shoot Rainbow">ARC</button>
+        <button class="arcade-pad-btn action-btn" id="pad-jump" aria-label="Jump">JUMP</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * RAINBOW ISLAND: STATIC VOID
+     * 3D Horror Retro 8-Bit Platformer inspired by Taito's Rainbow Islands (1987)
+     * Built with Three.js + Pure Procedural Web Audio API 8-Bit Chiptune & Radio Static
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. PROCEDURAL 8-BIT CHIPTUNE & ANALOG RADIO STATIC ENGINE (WEB AUDIO API)
+    // ----------------------------------------------------------------------------
+    class RetroHorrorAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isEnabled = false;
+        this.masterGain = null;
+        this.musicGain = null;
+        this.staticGain = null;
+        this.staticFilter = null;
+        this.sfxGain = null;
+        this.seqTimer = null;
+        this.stepIndex = 0;
+        this.dangerLevel = 0; // 0.0 to 1.0 (increases when flood or monster is near)
+
+        // Note frequency table (Hz)
+        this.NOTES = {
+          'R': 0,
+          'C2': 65.41, 'D2': 73.42, 'Eb2': 77.78, 'E2': 82.41, 'F2': 87.31, 'Fs2': 92.50, 'G2': 98.00, 'Ab2': 103.83, 'A2': 110.00, 'Bb2': 116.54, 'B2': 123.47,
+          'C3': 130.81, 'D3': 146.83, 'Eb3': 155.56, 'E3': 164.81, 'F3': 174.61, 'Fs3': 185.00, 'G3': 196.00, 'Ab3': 207.65, 'A3': 220.00, 'Bb3': 233.08, 'B3': 246.94,
+          'C4': 261.63, 'Cs4': 277.18, 'D4': 293.66, 'Eb4': 311.13, 'E4': 329.63, 'F4': 349.23, 'Fs4': 369.99, 'G4': 392.00, 'Ab4': 415.30, 'A4': 440.00, 'Bb4': 466.16, 'B4': 493.88,
+          'C5': 523.25, 'Cs5': 554.37, 'D5': 587.33, 'Eb5': 622.25, 'E5': 659.25, 'F5': 698.46, 'Fs5': 739.99, 'G5': 783.99, 'Ab5': 830.61, 'A5': 880.00, 'Bb5': 932.33, 'B5': 987.77
+        };
+
+        // Iconic Rainbow Islands main theme melody transposed into dark C Harmonic Minor / Phrygian horror mode!
+        // Each step = 16th note
+        this.MELODY_SEQ = [
+          // Bar 1: Haunted rendition of the classic bouncy Rainbow Islands hook
+          'G4', 'R',  'Eb4','G4', 'C5', 'R',  'B4', 'C5',
+          'D5', 'R',  'C5', 'Bb4','Ab4','R',  'G4', 'R',
+          // Bar 2: Descending eerie cadence
+          'F4', 'R',  'D4', 'F4', 'Ab4','R',  'G4', 'F4',
+          'Eb4','R',  'D4', 'Eb4','G4', 'R',  'R',  'R',
+          // Bar 3: Rising tension phrase
+          'G4', 'R',  'Eb4','G4', 'C5', 'R',  'D5', 'Eb5',
+          'F5', 'R',  'Eb5','D5', 'Cs5','R',  'D5', 'R',
+          // Bar 4: Broken music-box resolution with tritone dread
+          'Eb5','R',  'C5', 'Ab4','Fs4','R',  'G4', 'R',
+          'C4', 'R',  'B3', 'C4', 'R',  'R',  'R',  'R'
+        ];
+
+        // NES Triangle Bassline
+        this.BASS_SEQ = [
+          'C3', 'R',  'G2', 'R',  'C3', 'R',  'Eb3','R',
+          'Ab2','R',  'Eb2','R',  'Ab2','R',  'G2', 'R',
+          'F2', 'R',  'C3', 'R',  'F2', 'R',  'Ab2','R',
+          'G2', 'R',  'D3', 'R',  'G2', 'B2', 'D3', 'R',
+          'C3', 'R',  'G2', 'R',  'C3', 'R',  'Bb2','R',
+          'Ab2','R',  'Eb2','R',  'A2', 'R',  'D3', 'R',
+          'Ab2','R',  'Fs2','R',  'G2', 'R',  'G2', 'R',
+          'C2', 'R',  'G2', 'C3', 'R',  'R',  'R',  'R'
+        ];
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.65;
+        this.masterGain.connect(this.ctx.destination);
+
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0.24;
+        this.musicGain.connect(this.masterGain);
+
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = 0.35;
+        this.sfxGain.connect(this.masterGain);
+
+        // Create continuous procedural analog radio static generator
+        this._setupRadioStatic();
+      }
+
+      _setupRadioStatic() {
+        const bufferSize = this.ctx.sampleRate * 2;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+
+        // Generate gritty analog white/pink-ish crackle noise
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          // Occasional analog pop/crackle
+          const crackle = Math.random() > 0.996 ? (Math.random() * 2 - 1) * 1.8 : 0;
+          output[i] = (lastOut + (0.18 * white)) / 1.18 + crackle * 0.25;
+          lastOut = output[i];
+        }
+
+        const whiteNoise = this.ctx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+        whiteNoise.loop = true;
+
+        // Bandpass filter to sound like an old AM radio receiver
+        this.staticFilter = this.ctx.createBiquadFilter();
+        this.staticFilter.type = 'bandpass';
+        this.staticFilter.frequency.value = 1400;
+        this.staticFilter.Q.value = 1.6;
+
+        this.staticGain = this.ctx.createGain();
+        this.staticGain.gain.value = 0.055;
+
+        whiteNoise.connect(this.staticFilter);
+        this.staticFilter.connect(this.staticGain);
+        this.staticGain.connect(this.masterGain);
+        whiteNoise.start(0);
+      }
+
+      toggle() {
+        if (!this.ctx) {
+          this.init();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.isEnabled = !this.isEnabled;
+
+        if (this.isEnabled) {
+          this.masterGain.gain.setTargetAtTime(0.65, this.ctx.currentTime, 0.05);
+          this.startSequencer();
+        } else {
+          this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.05);
+          this.stopSequencer();
+        }
+        return this.isEnabled;
+      }
+
+      enable() {
+        if (!this.isEnabled) {
+          this.toggle();
+        }
+      }
+
+      updateRadioDanger(danger) {
+        this.dangerLevel = Math.max(0, Math.min(1, danger));
+        if (!this.ctx || !this.isEnabled) return;
+
+        const now = this.ctx.currentTime;
+        // Radio hiss grows louder and sweeps frequency as Static Flood or ghosts approach
+        const targetStatic = 0.045 + this.dangerLevel * 0.16;
+        const sweepFreq = 950 + Math.sin(now * 3.5) * 450 + this.dangerLevel * 1200;
+        this.staticGain.gain.setTargetAtTime(targetStatic, now, 0.1);
+        this.staticFilter.frequency.setTargetAtTime(sweepFreq, now, 0.1);
+      }
+
+      startSequencer() {
+        if (this.seqTimer) return;
+        const stepDurationMs = 155; // Slightly dragged tempo for eerie haunted arcade feel
+        this.seqTimer = setInterval(() => {
+          if (!this.isEnabled || !this.ctx) return;
+          this._playSequencerStep(this.stepIndex);
+          this.stepIndex = (this.stepIndex + 1) % this.MELODY_SEQ.length;
+        }, stepDurationMs);
+      }
+
+      stopSequencer() {
+        if (this.seqTimer) {
+          clearInterval(this.seqTimer);
+          this.seqTimer = null;
+        }
+      }
+
+      _playSequencerStep(idx) {
+        const now = this.ctx.currentTime;
+        const leadNote = this.MELODY_SEQ[idx];
+        const bassNote = this.BASS_SEQ[idx];
+
+        // 1. Lead Pulse/Square Wave (with eerie tape-wow detune)
+        if (leadNote && leadNote !== 'R') {
+          const freq = this.NOTES[leadNote];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+
+          // Subtle creepy analog pitch wobble
+          const wobble = Math.sin(now * 6.0) * 3.5 + (Math.random() - 0.5) * 2.0;
+          osc.frequency.setValueAtTime(freq + wobble, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq - 4 + wobble), now + 0.13);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(now);
+          osc.stop(now + 0.145);
+        }
+
+        // 2. NES Triangle Bass Channel
+        if (bassNote && bassNote !== 'R') {
+          const bFreq = this.NOTES[bassNote];
+          const bOsc = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          bOsc.type = 'triangle';
+          bOsc.frequency.setValueAtTime(bFreq, now);
+
+          bGain.gain.setValueAtTime(0.28, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+
+          bOsc.connect(bGain);
+          bGain.connect(this.musicGain);
+          bOsc.start(now);
+          bOsc.stop(now + 0.15);
+        }
+
+        // 3. Lo-fi 8-bit noise percussion tick on off-beats
+        if (idx % 4 === 2) {
+          this._playNoiseBurst(0.03, 2800, 0.06);
+        }
+      }
+
+      _playNoiseBurst(duration, freq, volume) {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.sfxGain);
+        noise.start(now);
+      }
+
+      // Retro 8-bit Sound Effects
+      playJump() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playRainbowShoot() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        // Eerie shimmering arpeggio sweep
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.setValueAtTime(480, now + 0.04);
+        osc.frequency.setValueAtTime(640, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      playRainbowCollapse() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        this._playNoiseBurst(0.18, 600, 0.35);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+
+      playGemCollect() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880.00, now + 0.06);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      playHurt() {
+        if (!this.ctx || !this.isEnabled) return;
+        const now = this.ctx.currentTime;
+        this._playNoiseBurst(0.28, 320, 0.45);
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(42, now + 0.3);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(now);
+        osc.stop(now + 0.33);
+      }
+
+      playStageClear() {
+        if (!this.ctx || !this.isEnabled) return;
+        const notes = ['C4', 'Eb4', 'G4', 'C5', 'G4', 'C5'];
+        notes.forEach((n, i) => {
+          const t = this.ctx.currentTime + i * 0.11;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(this.NOTES[n], t);
+          gain.gain.setValueAtTime(0.22, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(gain);
+          gain.connect(this.sfxGain);
+          osc.start(t);
+          osc.stop(t + 0.19);
+        });
+      }
+    }
+
+    const audio = new RetroHorrorAudioEngine();
+
+    // ----------------------------------------------------------------------------
+    // 2. ANALOG STATIC NOISE OVERLAY RENDERER (2D CANVAS)
+    // ----------------------------------------------------------------------------
+    const staticCanvas = document.getElementById('static-overlay');
+    const staticCtx = staticCanvas.getContext('2d');
+    staticCanvas.width = 160;
+    staticCanvas.height = 120;
+
+    function updateStaticNoise(danger = 0.15) {
+      const w = staticCanvas.width;
+      const h = staticCanvas.height;
+      const imgData = staticCtx.createImageData(w, h);
+      const data = imgData.data;
+
+      // Occasional horizontal VHS tracking tear line
+      const tearY = Math.random() < (0.15 + danger * 0.4) ? Math.floor(Math.random() * h) : -1;
+
+      for (let y = 0; y < h; y++) {
+        const isTear = Math.abs(y - tearY) <= 1;
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          const v = isTear ? (180 + Math.random() * 75) : (Math.random() * 255);
+          // Slight crimson tint when danger is high
+          data[idx] = v;
+          data[idx + 1] = v * (1 - danger * 0.45);
+          data[idx + 2] = v * (1 - danger * 0.35);
+          data[idx + 3] = isTear ? 200 : (30 + Math.random() * 55);
+        }
+      }
+      staticCtx.putImageData(imgData, 0, 0);
+      staticCanvas.style.opacity = (0.10 + danger * 0.18).toFixed(2);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 3. THREE.JS 3D HORROR RETRO WORLD SETUP
+    // ----------------------------------------------------------------------------
+    const canvas = document.getElementById('three-canvas');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false, // Crisp PS1/8-bit jagged edges
+      powerPreference: 'high-performance'
+    });
+
+    // Low-res internal resolution for authentic 8-bit / early 3D retro look
+    const RETRO_WIDTH = 360;
+    const RETRO_HEIGHT = 270;
+    renderer.setSize(RETRO_WIDTH, RETRO_HEIGHT, false);
+    renderer.setClearColor(0x050407, 1);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x07050a, 0.036);
+
+    const camera = new THREE.PerspectiveCamera(52, RETRO_WIDTH / RETRO_HEIGHT, 0.1, 140);
+    camera.position.set(0, 5, 21);
+
+    // Lighting: Cold eerie moonlight + crimson underglow from the Static Flood
+    const ambientLight = new THREE.AmbientLight(0x3a3747, 1.05);
+    scene.add(ambientLight);
+
+    const moonLight = new THREE.DirectionalLight(0xc8cbe0, 1.15);
+    moonLight.position.set(-10, 28, 16);
+    scene.add(moonLight);
+
+    const floodGlowLight = new THREE.PointLight(0xb81424, 2.2, 26);
+    floodGlowLight.position.set(0, -4, 4);
+    scene.add(floodGlowLight);
+
+    // ----------------------------------------------------------------------------
+    // 4. GAME STATE & CONSTANTS
+    // ----------------------------------------------------------------------------
+    const WORLD_HALF_WIDTH = 9.5;
+    const GOAL_HEIGHT = 120; // 120 meters to the summit shrine
+    const GRAVITY = -36;
+    const JUMP_VELOCITY = 16.5;
+    const MOVE_SPEED = 8.4;
+
+    const state = {
+      mode: 'MENU', // 'MENU' | 'INTRO' | 'PLAYING' | 'GAMEOVER' | 'VICTORY'
+      score: 0,
+      highScore: 15000,
+      lives: 3,
+      maxAlt: 0,
+      invulnTimer: 0,
+      floodY: -6.0,
+      floodSpeed: 1.05,
+      cameraY: 5.0,
+      time: 0,
+      shootCooldown: 0
+    };
+
+    const keys = {
+      left: false,
+      right: false,
+      jump: false,
+      jumpPressed: false,
+      shootPressed: false
+    };
+
+    // Entity collections
+    let platforms = [];
+    let rainbowBridges = [];
+    let enemies = [];
+    let gems = [];
+    let particles = [];
+    let deadTrees = [];
+
+    // ----------------------------------------------------------------------------
+    // 5. 3D VOXEL / LOW-POLY RETRO ENTITY BUILDERS
+    // ----------------------------------------------------------------------------
+    function createSurvivorMesh() {
+      const group = new THREE.Group();
+
+      // Dark tattered coat body
+      const bodyMat = new THREE.MeshLambertMaterial({ color: 0x1a1821 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.05, 0.65), bodyMat);
+      body.position.y = 0.55;
+      group.add(body);
+
+      // Pale ghostly head
+      const headMat = new THREE.MeshLambertMaterial({ color: 0xd8d4e0 });
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.72, 0.72), headMat);
+      head.position.y = 1.42;
+      group.add(head);
+
+      // Hollow pitch-black eyes
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x050406 });
+      const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.1), eyeMat);
+      leftEye.position.set(-0.18, 1.45, 0.35);
+      const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 0.1), eyeMat);
+      rightEye.position.set(0.18, 1.45, 0.35);
+      group.add(leftEye, rightEye);
+
+      // Crimson tattered scarf / cap trim (nod to Bobby/Bub in dark palette)
+      const scarfMat = new THREE.MeshLambertMaterial({ color: 0x9e1120 });
+      const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.2, 0.78), scarfMat);
+      scarf.position.y = 1.05;
+      group.add(scarf);
+
+      return group;
+    }
+
+    const player = {
+      mesh: createSurvivorMesh(),
+      x: 0,
+      y: 1.5,
+      vx: 0,
+      vy: 0,
+      width: 0.75,
+      height: 1.75,
+      facing: 1, // 1 = right, -1 = left
+      grounded: false,
+      animPhase: 0
+    };
+    scene.add(player.mesh);
+
+    // Blood Moon & Dead Horizon Backdrop
+    const backdropGroup = new THREE.Group();
+    const moonMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(4.2, 16),
+      new THREE.MeshBasicMaterial({ color: 0xc92a38, fog: false })
+    );
+    moonMesh.position.set(6.5, 14, -26);
+    backdropGroup.add(moonMesh);
+
+    // Inner dark eclipse core
+    const eclipseMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(3.4, 16),
+      new THREE.MeshBasicMaterial({ color: 0x16090e, fog: false })
+    );
+    eclipseMesh.position.set(5.8, 14.3, -25.8);
+    backdropGroup.add(eclipseMesh);
+    scene.add(backdropGroup);
+
+    // Rising Static Flood Mesh
+    const floodGroup = new THREE.Group();
+    const floodGeo = new THREE.BoxGeometry(36, 18, 14);
+    const floodMat = new THREE.MeshBasicMaterial({
+      color: 0x14080c,
+      transparent: true,
+      opacity: 0.92
+    });
+    const floodBody = new THREE.Mesh(floodGeo, floodMat);
+    floodBody.position.y = -9;
+    floodGroup.add(floodBody);
+
+    // Glowing static crust on top of the flood
+    const crustGeo = new THREE.BoxGeometry(36, 0.35, 14);
+    const crustMat = new THREE.MeshBasicMaterial({ color: 0xd92335 });
+    const floodCrust = new THREE.Mesh(crustGeo, crustMat);
+    floodGroup.add(floodCrust);
+    scene.add(floodGroup);
+
+    // Summit Beacon Shrine (Goal at 120m)
+    const summitGroup = new THREE.Group();
+    const shrineBase = new THREE.Mesh(
+      new THREE.BoxGeometry(8, 1.2, 3),
+      new THREE.MeshLambertMaterial({ color: 0x3b3645 })
+    );
+    summitGroup.add(shrineBase);
+
+    const portalRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.8, 0.25, 6, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff2a3c })
+    );
+    portalRing.position.set(0, 2.6, 0);
+    summitGroup.add(portalRing);
+    summitGroup.position.set(0, GOAL_HEIGHT, 0);
+    scene.add(summitGroup);
+
+    // ----------------------------------------------------------------------------
+    // 6. LEVEL GENERATION (FLOATING RUINS, DEAD TREES & HORROR MONSTERS)
+    // ----------------------------------------------------------------------------
+    function clearWorldEntities() {
+      platforms.forEach(p => scene.remove(p.mesh));
+      rainbowBridges.forEach(r => scene.remove(r.mesh));
+      enemies.forEach(e => scene.remove(e.mesh));
+      gems.forEach(g => scene.remove(g.mesh));
+      particles.forEach(pt => scene.remove(pt.mesh));
+      deadTrees.forEach(t => scene.remove(t));
+
+      platforms = [];
+      rainbowBridges = [];
+      enemies = [];
+      gems = [];
+      particles = [];
+      deadTrees = [];
+    }
+
+    function addPlatform(x, y, width, isGround = false) {
+      const height = isGround ? 2.0 : 0.65;
+      const depth = isGround ? 4.5 : 2.2;
+      const geo = new THREE.BoxGeometry(width, height, depth);
+      const mat = new THREE.MeshLambertMaterial({
+        color: isGround ? 0x1d1a24 : 0x2b2736
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y - height / 2, 0);
+
+      // Add eerie weathered stone trim on top
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.1, 0.15, depth + 0.1),
+        new THREE.MeshLambertMaterial({ color: 0x4a4359 })
+      );
+      trim.position.y = height / 2;
+      mesh.add(trim);
+
+      scene.add(mesh);
+      platforms.push({ mesh, x, y, width, height, isGround });
+
+      // Occasionally add a twisted dead tree decoration in background
+      if (!isGround && Math.random() < 0.42) {
+        const tree = createDeadTree();
+        tree.position.set(x + (Math.random() - 0.5) * (width * 0.5), y, -0.75);
+        scene.add(tree);
+        deadTrees.push(tree);
+      }
+    }
+
+    function createDeadTree() {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshLambertMaterial({ color: 0x141218 });
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), mat);
+      trunk.position.y = 1.1;
+      g.add(trunk);
+
+      const branch1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.18), mat);
+      branch1.position.set(0.35, 1.6, 0);
+      branch1.rotation.z = 0.45;
+      g.add(branch1);
+
+      const branch2 = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.16), mat);
+      branch2.position.set(-0.32, 1.9, 0);
+      branch2.rotation.z = -0.55;
+      g.add(branch2);
+
+      return g;
+    }
+
+    function spawnEnemy(x, y, patrolMinX, patrolMaxX, type = 'SPIDER') {
+      const group = new THREE.Group();
+
+      if (type === 'GHOST') {
+        // Hollow-eyed static wraith
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 1.1, 0.8),
+          new THREE.MeshLambertMaterial({ color: 0x8e8a9c })
+        );
+        body.position.y = 0.65;
+        group.add(body);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2a3c });
+        const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.1), eyeMat);
+        e1.position.set(-0.2, 0.75, 0.41);
+        const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.1), eyeMat);
+        e2.position.set(0.2, 0.75, 0.41);
+        group.add(e1, e2);
+      } else {
+        // Corrupted chattering shadow spider / crawler
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 0.65, 0.85),
+          new THREE.MeshLambertMaterial({ color: 0x141117 })
+        );
+        body.position.y = 0.42;
+        group.add(body);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xd92335 });
+        for (let i = -1; i <= 1; i += 2) {
+          const eye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.1), eyeMat);
+          eye.position.set(i * 0.22, 0.48, 0.43);
+          group.add(eye);
+        }
+      }
+
+      group.position.set(x, y, 0);
+      scene.add(group);
+
+      enemies.push({
+        mesh: group,
+        x,
+        y,
+        vy: 0,
+        vx: (Math.random() < 0.5 ? -1 : 1) * (2.1 + Math.random() * 1.4),
+        patrolMinX,
+        patrolMaxX,
+        width: 0.9,
+        height: 0.9,
+        type,
+        trapped: false,
+        alive: true
+      });
+    }
+
+    function buildLevel() {
+      clearWorldEntities();
+
+      // Base starting island floor
+      addPlatform(0, 0, 22, true);
+
+      // Generate vertical tower of floating dark stone platforms up to GOAL_HEIGHT
+      let currentY = 3.4;
+      let side = -1;
+
+      while (currentY < GOAL_HEIGHT - 4) {
+        const width = 4.2 + Math.random() * 3.4;
+        const offsetX = side * (2.4 + Math.random() * 4.5);
+        const clampedX = Math.max(-WORLD_HALF_WIDTH + width / 2, Math.min(WORLD_HALF_WIDTH - width / 2, offsetX));
+
+        addPlatform(clampedX, currentY, width, false);
+
+        // Spawn a patrolling horror enemy on ~65% of platforms
+        if (currentY > 5 && Math.random() < 0.68) {
+          const halfW = width * 0.42;
+          const enemyType = Math.random() < 0.4 ? 'GHOST' : 'SPIDER';
+          spawnEnemy(clampedX, currentY, clampedX - halfW, clampedX + halfW, enemyType);
+        }
+
+        // Occasionally add a secondary stepping stone across the gap
+        if (Math.random() < 0.45) {
+          const altX = -clampedX * 0.75;
+          addPlatform(altX, currentY + 1.5, 3.2, false);
+        }
+
+        currentY += 3.5 + Math.random() * 1.2;
+        side *= -1;
+      }
+
+      // Summit Platform
+      addPlatform(0, GOAL_HEIGHT, 10, false);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. SIGNATURE HORROR RAINBOW MECHANIC (CAST, CLIMB & COLLAPSE)
+    // ----------------------------------------------------------------------------
+    function shootSpectralRainbow() {
+      if (state.shootCooldown > 0) return;
+      state.shootCooldown = 0.24;
+      audio.playRainbowShoot();
+
+      // Limit active rainbows to prevent clutter
+      if (rainbowBridges.length >= 6) {
+        const oldest = rainbowBridges.shift();
+        collapseRainbow(oldest, false);
+      }
+
+      const spanWidth = 3.4;
+      const archHeight = 1.15;
+      const dir = player.facing;
+      const centerX = Math.max(
+        -WORLD_HALF_WIDTH + spanWidth / 2,
+        Math.min(WORLD_HALF_WIDTH - spanWidth / 2, player.x + dir * 2.2)
+      );
+      const baseY = player.y + 0.15;
+
+      // Build 3D segmented horror rainbow arc (crimson, ash-white, bruised violet)
+      const rainbowGroup = new THREE.Group();
+      const bandColors = [0xb81424, 0xd8d6de, 0x4c3a5e];
+      const segments = 9;
+
+      bandColors.forEach((col, bandIdx) => {
+        const mat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.88
+        });
+        for (let s = 0; s < segments; s++) {
+          const t = (s / (segments - 1)) * 2 - 1; // -1 to 1
+          const segX = t * (spanWidth * 0.5);
+          const segY = (1 - t * t) * archHeight - bandIdx * 0.14;
+          const segMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(spanWidth / segments + 0.08, 0.14, 1.35),
+            mat
+          );
+          segMesh.position.set(segX, segY, 0);
+          rainbowGroup.add(segMesh);
+        }
+      });
+
+      rainbowGroup.position.set(centerX, baseY, 0);
+      scene.add(rainbowGroup);
+
+      const bridge = {
+        mesh: rainbowGroup,
+        x: centerX,
+        y: baseY + archHeight * 0.72, // Walkable top surface
+        width: spanWidth * 0.92,
+        life: 6.5,
+        falling: false,
+        vy: 0,
+        steppedOnTimer: 0
+      };
+
+      // Check if rainbow immediately traps/crushes overlapping enemies
+      enemies.forEach(enemy => {
+        if (enemy.alive && Math.abs(enemy.x - bridge.x) < bridge.width * 0.65 && Math.abs(enemy.y - baseY) < 1.3) {
+          banishEnemy(enemy);
+        }
+      });
+
+      rainbowBridges.push(bridge);
+    }
+
+    function collapseRainbow(bridge, playSound = true) {
+      if (!bridge || bridge.falling) return;
+      bridge.falling = true;
+      bridge.vy = -12.0;
+      if (playSound) audio.playRainbowCollapse();
+    }
+
+    function banishEnemy(enemy) {
+      if (!enemy.alive) return;
+      enemy.alive = false;
+      scene.remove(enemy.mesh);
+      addScore(500);
+      spawnBurstParticles(enemy.x, enemy.y + 0.5, 0xd92335, 12);
+      spawnCursedGem(enemy.x, enemy.y + 0.6);
+    }
+
+    function spawnCursedGem(x, y) {
+      const geo = new THREE.OctahedronGeometry(0.38, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xff2a3c });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, 0);
+      scene.add(mesh);
+
+      gems.push({
+        mesh,
+        x,
+        y,
+        vy: 6.5,
+        life: 12.0
+      });
+    }
+
+    function spawnBurstParticles(x, y, colorHex, count = 8) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), mat);
+        mesh.position.set(x, y, 0);
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 9,
+          vy: (Math.random() - 0.2) * 9,
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 8. HUD & UI UPDATES
+    // ----------------------------------------------------------------------------
+    const hudScoreEl = document.getElementById('hud-score');
+    const hudHighEl = document.getElementById('hud-highscore');
+    const hudAltEl = document.getElementById('hud-alt');
+    const hudLivesEl = document.getElementById('hud-lives');
+    const radioFillEl = document.getElementById('radio-meter-fill');
+
+    function addScore(pts) {
+      state.score += pts;
+      if (state.score > state.highScore) {
+        state.highScore = state.score;
+      }
+      updateHUD();
+    }
+
+    function updateHUD() {
+      hudScoreEl.textContent = String(state.score).padStart(6, '0');
+      hudHighEl.textContent = String(state.highScore).padStart(6, '0');
+      const altMeters = Math.max(0, Math.min(GOAL_HEIGHT, Math.floor(player.y)));
+      hudAltEl.textContent = String(altMeters).padStart(3, '0');
+
+      const hearts = [];
+      for (let i = 0; i < 3; i++) {
+        hearts.push(i < state.lives ? '♥' : '♡');
+      }
+      hudLivesEl.textContent = hearts.join(' ');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 9. GAME FLOW CONTROLLERS (START, INTRO, DAMAGE, VICTORY, GAMEOVER)
+    // ----------------------------------------------------------------------------
+    const startScreen = document.getElementById('start-screen');
+    const stageBanner = document.getElementById('stage-banner');
+    const endScreen = document.getElementById('end-screen');
+
+    function startNewGame() {
+      audio.enable();
+      syncAudioButtons();
+
+      state.score = 0;
+      state.lives = 3;
+      state.maxAlt = 0;
+      state.invulnTimer = 1.5;
+      state.floodY = -6.5;
+      state.floodSpeed = 1.15;
+      state.cameraY = 5.0;
+
+      player.x = 0;
+      player.y = 1.5;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.grounded = false;
+
+      buildLevel();
+      updateHUD();
+
+      startScreen.classList.add('hidden');
+      endScreen.classList.add('hidden');
+      stageBanner.classList.remove('hidden');
+      state.mode = 'INTRO';
+
+      setTimeout(() => {
+        stageBanner.classList.add('hidden');
+        state.mode = 'PLAYING';
+      }, 1700);
+    }
+
+    function hurtPlayer() {
+      if (state.invulnTimer > 0 || state.mode !== 'PLAYING') return;
+      state.lives -= 1;
+      state.invulnTimer = 2.0;
+      audio.playHurt();
+      spawnBurstParticles(player.x, player.y + 0.8, 0xff2a3c, 14);
+      updateHUD();
+
+      if (state.lives <= 0) {
+        triggerGameOver('THE STATIC FLOOD CONSUMED YOUR FREQUENCY.');
+      } else {
+        // Knock upward slightly so player can recover
+        player.vy = 11.5;
+      }
+    }
+
+    function triggerGameOver(reasonText) {
+      state.mode = 'GAMEOVER';
+      audio.playHurt();
+      document.getElementById('end-subtitle').textContent = 'SIGNAL LOST // DEAD AIR';
+      document.getElementById('end-title').textContent = 'GAME OVER';
+      document.getElementById('end-desc').textContent = reasonText;
+      document.getElementById('end-score').textContent = String(state.score).padStart(6, '0');
+      document.getElementById('end-alt').textContent = `${Math.floor(state.maxAlt)}M`;
+      endScreen.classList.remove('hidden');
+    }
+
+    function triggerVictory() {
+      state.mode = 'VICTORY';
+      addScore(5000 + state.lives * 1000);
+      audio.playStageClear();
+      document.getElementById('end-subtitle').textContent = 'TRANSMISSION RESTORED // ISLAND 01 CLEARED';
+      document.getElementById('end-title').textContent = 'SUMMIT REACHED';
+      document.getElementById('end-desc').textContent = 'YOU ESCAPED THE BLEEDING ATOLL... FOR NOW.';
+      document.getElementById('end-score').textContent = String(state.score).padStart(6, '0');
+      document.getElementById('end-alt').textContent = `${GOAL_HEIGHT}M`;
+      endScreen.classList.remove('hidden');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 10. SIMULATION UPDATE LOOP
+    // ----------------------------------------------------------------------------
+    function updateSimulation(dt) {
+      state.time += dt;
+
+      // Animate Blood Moon & Summit Portal
+      portalRing.rotation.z += dt * 1.8;
+      backdropGroup.position.y = state.cameraY - 5.0;
+
+      // If in Menu / Intro, render atmospheric background idle camera
+      if (state.mode !== 'PLAYING') {
+        camera.position.x = Math.sin(state.time * 0.45) * 2.2;
+        camera.position.y = state.cameraY + Math.sin(state.time * 0.7) * 0.6;
+        camera.lookAt(0, camera.position.y - 0.5, 0);
+        updateStaticNoise(0.18);
+        return;
+      }
+
+      // Cooldowns
+      if (state.shootCooldown > 0) state.shootCooldown -= dt;
+      if (state.invulnTimer > 0) state.invulnTimer -= dt;
+
+      // Horizontal Movement
+      let moveDir = 0;
+      if (keys.left) moveDir -= 1;
+      if (keys.right) moveDir += 1;
+
+      player.vx = moveDir * MOVE_SPEED;
+      if (moveDir !== 0) {
+        player.facing = moveDir;
+        player.animPhase += dt * 14;
+      } else {
+        player.animPhase = 0;
+      }
+
+      // Jumping
+      if (keys.jumpPressed && player.grounded) {
+        player.vy = JUMP_VELOCITY;
+        player.grounded = false;
+        audio.playJump();
+      }
+      keys.jumpPressed = false;
+
+      // Shooting Spectral Rainbow
+      if (keys.shootPressed) {
+        shootSpectralRainbow();
+        keys.shootPressed = false;
+      }
+
+      // Apply Gravity
+      const prevY = player.y;
+      player.vy += GRAVITY * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      // Screen Horizontal Bounds
+      if (player.x < -WORLD_HALF_WIDTH) player.x = -WORLD_HALF_WIDTH;
+      if (player.x > WORLD_HALF_WIDTH) player.x = WORLD_HALF_WIDTH;
+
+      // One-way Platform & Rainbow Bridge Landing Check (when falling downward)
+      player.grounded = false;
+      if (player.vy <= 0) {
+        // 1. Stone Platforms
+        for (const plat of platforms) {
+          const withinX = Math.abs(player.x - plat.x) <= (plat.width * 0.5 + player.width * 0.35);
+          if (withinX && prevY >= plat.y - 0.15 && player.y <= plat.y + 0.1) {
+            player.y = plat.y;
+            player.vy = 0;
+            player.grounded = true;
+            break;
+          }
+        }
+
+        // 2. Rainbow Bridges
+        if (!player.grounded) {
+          for (const rb of rainbowBridges) {
+            if (rb.falling) continue;
+            const withinX = Math.abs(player.x - rb.x) <= (rb.width * 0.5 + player.width * 0.3);
+            if (withinX && prevY >= rb.y - 0.25 && player.y <= rb.y + 0.15) {
+              player.y = rb.y;
+              player.vy = 0;
+              player.grounded = true;
+              rb.steppedOnTimer += dt;
+              // Standing on a spectral rainbow destabilizes it after 0.65s
+              if (rb.steppedOnTimer > 0.65) {
+                collapseRainbow(rb, true);
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // Track Max Altitude & Award Climbing Score
+      if (player.y > state.maxAlt) {
+        const diff = Math.floor(player.y) - Math.floor(state.maxAlt);
+        state.maxAlt = player.y;
+        if (diff > 0) addScore(diff * 25);
+      }
+
+      // Update Survivor Mesh Transform & Flicker when Invulnerable
+      player.mesh.position.set(player.x, player.y, 0);
+      player.mesh.rotation.y = player.facing === 1 ? 0.35 : -0.35;
+      player.mesh.rotation.z = moveDir !== 0 ? Math.sin(player.animPhase) * 0.08 : 0;
+      player.mesh.visible = state.invulnTimer > 0 ? (Math.floor(state.invulnTimer * 18) % 2 === 0) : true;
+
+      // Update Rainbow Bridges
+      for (let i = rainbowBridges.length - 1; i >= 0; i--) {
+        const rb = rainbowBridges[i];
+        rb.life -= dt;
+
+        if (!rb.falling) {
+          // Subtle eerie shimmer
+          rb.mesh.position.y = (rb.y - 0.82) + Math.sin(state.time * 9 + i) * 0.03;
+          if (rb.life <= 0) {
+            collapseRainbow(rb, false);
+          }
+        } else {
+          // Falling rainbow crushes enemies below!
+          rb.vy += GRAVITY * 0.85 * dt;
+          rb.y += rb.vy * dt;
+          rb.mesh.position.y += rb.vy * dt;
+          rb.mesh.rotation.x += dt * 4.5;
+
+          enemies.forEach(enemy => {
+            if (enemy.alive && Math.abs(enemy.x - rb.x) < rb.width * 0.6 && Math.abs(enemy.y - rb.y) < 1.1) {
+              banishEnemy(enemy);
+            }
+          });
+
+          if (rb.y < state.floodY - 4) {
+            scene.remove(rb.mesh);
+            rainbowBridges.splice(i, 1);
+          }
+        }
+      }
+
+      // Update Horror Enemies
+      let nearestEnemyDist = 99;
+      for (const enemy of enemies) {
+        if (!enemy.alive) continue;
+        enemy.x += enemy.vx * dt;
+        if (enemy.x <= enemy.patrolMinX) {
+          enemy.x = enemy.patrolMinX;
+          enemy.vx = Math.abs(enemy.vx);
+        } else if (enemy.x >= enemy.patrolMaxX) {
+          enemy.x = enemy.patrolMaxX;
+          enemy.vx = -Math.abs(enemy.vx);
+        }
+
+        const bob = enemy.type === 'GHOST' ? Math.sin(state.time * 5 + enemy.x) * 0.25 : 0;
+        enemy.mesh.position.set(enemy.x, enemy.y + bob, 0);
+        enemy.mesh.rotation.y = enemy.vx > 0 ? 0.3 : -0.3;
+
+        // Player collision check
+        const dx = Math.abs(player.x - enemy.x);
+        const dy = Math.abs((player.y + 0.8) - (enemy.y + 0.5));
+        const dist = Math.hypot(dx, dy);
+        if (dist < nearestEnemyDist) nearestEnemyDist = dist;
+
+        if (dx < 0.72 && dy < 0.85) {
+          hurtPlayer();
+        }
+      }
+
+      // Update Cursed Gems
+      for (let i = gems.length - 1; i >= 0; i--) {
+        const g = gems[i];
+        g.life -= dt;
+        g.vy += GRAVITY * 0.5 * dt;
+        g.y += g.vy * dt;
+        if (g.vy < -4) g.vy = -4;
+
+        g.mesh.position.set(g.x, g.y, 0);
+        g.mesh.rotation.y += dt * 4;
+
+        if (Math.abs(player.x - g.x) < 0.9 && Math.abs((player.y + 0.8) - g.y) < 1.1) {
+          audio.playGemCollect();
+          addScore(1000);
+          spawnBurstParticles(g.x, g.y, 0xffffff, 8);
+          scene.remove(g.mesh);
+          gems.splice(i, 1);
+          continue;
+        }
+
+        if (g.life <= 0 || g.y < state.floodY) {
+          scene.remove(g.mesh);
+          gems.splice(i, 1);
+        }
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.vy += GRAVITY * 0.4 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // Update Rising Static Flood
+      // Rubber-band slightly so flood stays an ever-present threat without being unfair
+      const minFloodY = player.y - 13.5;
+      if (state.floodY < minFloodY) {
+        state.floodY = minFloodY;
+      }
+      state.floodY += (state.floodSpeed + (player.y / GOAL_HEIGHT) * 0.55) * dt;
+      floodGroup.position.y = state.floodY;
+      floodGlowLight.position.set(player.x, state.floodY + 1.5, 3);
+      floodCrust.material.color.setHex(Math.random() < 0.25 ? 0xffffff : 0xd92335);
+
+      // Flood drowning check
+      if (player.y < state.floodY + 0.25) {
+        triggerGameOver('SWALLOWED BY THE RISING STATIC FLOOD.');
+        return;
+      }
+
+      // Victory Check at Summit
+      if (player.y >= GOAL_HEIGHT - 0.2 && Math.abs(player.x) < 4.5) {
+        triggerVictory();
+        return;
+      }
+
+      // Smooth Vertical Camera Tracking
+      const targetCamY = Math.max(4.5, player.y + 2.6);
+      state.cameraY += (targetCamY - state.cameraY) * Math.min(1, dt * 6.5);
+      camera.position.x = player.x * 0.28;
+      camera.position.y = state.cameraY;
+      camera.lookAt(player.x * 0.22, state.cameraY - 0.6, 0);
+
+      // Compute Danger Meter (Proximity to Static Flood or Ghosts)
+      const floodDist = Math.max(0, player.y - state.floodY);
+      const floodDanger = Math.max(0, 1 - floodDist / 11.0);
+      const enemyDanger = Math.max(0, 1 - nearestEnemyDist / 5.5) * 0.6;
+      const totalDanger = Math.min(1, Math.max(floodDanger, enemyDanger));
+
+      radioFillEl.style.width = `${Math.floor(15 + totalDanger * 85)}%`;
+      audio.updateRadioDanger(totalDanger);
+      updateStaticNoise(totalDanger);
+      updateHUD();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 11. INPUT HANDLERS (KEYBOARD + TOUCH / MOUSE RETRO ARCADE BUTTONS)
+    // ----------------------------------------------------------------------------
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!keys.jump) keys.jumpPressed = true;
+        keys.jump = true;
+      }
+      if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'Enter') {
+        if (state.mode === 'MENU') {
+          startNewGame();
+        } else if (state.mode === 'PLAYING') {
+          keys.shootPressed = true;
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        keys.jump = false;
+      }
+    });
+
+    // Helper for on-screen arcade buttons (supports both touch and mouse)
+    function bindPadButton(id, onDown, onUp) {
+      const btn = document.getElementById(id);
+      const press = (e) => {
+        e.preventDefault();
+        btn.classList.add('pressed');
+        onDown();
+      };
+      const release = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        if (onUp) onUp();
+      };
+      btn.addEventListener('touchstart', press, { passive: false });
+      btn.addEventListener('touchend', release, { passive: false });
+      btn.addEventListener('touchcancel', release, { passive: false });
+      btn.addEventListener('mousedown', press);
+      btn.addEventListener('mouseup', release);
+      btn.addEventListener('mouseleave', release);
+    }
+
+    bindPadButton('pad-left', () => { keys.left = true; }, () => { keys.left = false; });
+    bindPadButton('pad-right', () => { keys.right = true; }, () => { keys.right = false; });
+    bindPadButton('pad-jump', () => {
+      if (!keys.jump) keys.jumpPressed = true;
+      keys.jump = true;
+    }, () => { keys.jump = false; });
+    bindPadButton('pad-shoot', () => {
+      if (state.mode === 'PLAYING') keys.shootPressed = true;
+    });
+
+    // Menu & Audio UI Buttons
+    const btnStart = document.getElementById('btn-start-game');
+    const btnToggleAudio = document.getElementById('btn-toggle-audio');
+    const quickAudioBtn = document.getElementById('quick-audio-btn');
+    const btnShowControls = document.getElementById('btn-show-controls');
+    const btnBackMenu = document.getElementById('btn-back-menu');
+    const mainMenuView = document.getElementById('main-menu-view');
+    const controlsView = document.getElementById('controls-view');
+
+    function syncAudioButtons() {
+      const label = audio.isEnabled ? '8-BIT RADIO OST: ON' : '8-BIT RADIO OST: OFF';
+      btnToggleAudio.textContent = label;
+      quickAudioBtn.textContent = audio.isEnabled ? '8-BIT RADIO: ON' : '8-BIT RADIO: OFF';
+    }
+
+    btnStart.addEventListener('click', startNewGame);
+    btnToggleAudio.addEventListener('click', () => {
+      audio.toggle();
+      syncAudioButtons();
+    });
+    quickAudioBtn.addEventListener('click', () => {
+      audio.toggle();
+      syncAudioButtons();
+    });
+
+    btnShowControls.addEventListener('click', () => {
+      mainMenuView.classList.add('hidden');
+      controlsView.classList.remove('hidden');
+    });
+
+    btnBackMenu.addEventListener('click', () => {
+      controlsView.classList.add('hidden');
+      mainMenuView.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', startNewGame);
+    document.getElementById('btn-to-title').addEventListener('click', () => {
+      endScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      state.mode = 'MENU';
+    });
+
+    // Responsive Aspect Ratio Adjustment while keeping crisp low-res pixel buffer
+    function handleResize() {
+      const aspect = window.innerWidth / window.innerHeight;
+      camera.aspect = aspect;
+      camera.updateProjectionMatrix();
+      const targetW = Math.max(280, Math.min(420, Math.floor(270 * aspect)));
+      renderer.setSize(targetW, 270, false);
+    }
+    window.addEventListener('resize', handleResize);
+
+    // ----------------------------------------------------------------------------
+    // 12. MAIN ANIMATION LOOP (WINDOW ONLOAD)
+    // ----------------------------------------------------------------------------
+    let lastTimestamp = 0;
+
+    function animate(timestamp) {
+      requestAnimationFrame(animate);
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      handleResize();
+      buildLevel();
+      updateHUD();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
